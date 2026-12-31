@@ -1,1 +1,4 @@
 pytest-homeassistant-custom-component
+# Newer versions break the test package above (it patches a function they removed).
+# Drop this once a newer pytest-homeassistant-custom-component is out.
+habluetooth==7.1.2
