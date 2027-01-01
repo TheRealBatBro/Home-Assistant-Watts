@@ -90,7 +90,11 @@ def _last_full_day(dev: DeviceData) -> tuple[str, float] | None:
         days.setdefault(dt_util.start_of_local_day(dt_util.as_local(t)), []).append(v)
     today = dt_util.start_of_local_day()
     for day in sorted(days, reverse=True):
-        hours_in_day = round((dt_util.start_of_local_day(day + timedelta(hours=25)) - day).total_seconds() / 3600)
+        next_day = dt_util.start_of_local_day(day + timedelta(days=1))
+        # Subtract in UTC: local datetimes subtract as wall-clock time, ignoring DST.
+        hours_in_day = round(
+            (dt_util.as_utc(next_day) - dt_util.as_utc(day)).total_seconds() / 3600
+        )
         if day < today and len(days[day]) >= hours_in_day:
             return day.date().isoformat(), round(sum(days[day]), 3)
     return None

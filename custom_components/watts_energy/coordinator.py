@@ -26,7 +26,8 @@ _LOGGER = logging.getLogger(__name__)
 
 type WattsConfigEntry = ConfigEntry[WattsCoordinator]
 
-# Hourly meter data typically lags 2-3 days, so keep a week for the "last full day" sensor.
+# Keep at least a week for the "last full day" sensor. When meter data is later than that,
+# the week is counted from the last reading instead, so the last known values are kept.
 HOURLY_SENSOR_DAYS = 7
 # Refresh prices at least this often even when nothing new is expected.
 PRICE_MAX_AGE = timedelta(hours=6)
@@ -202,7 +203,10 @@ class WattsCoordinator(DataUpdateCoordinator[WattsData]):
             fetch_from = min(sensor_start, import_state.fetch_from)
             records = await self.client.async_get_consumptions(dev.device_id, fetch_from, now)
             series = parse_series(records, "v")
-            dev.hourly = [(t, v) for t, v in series if t >= sensor_start]
+            keep_from = sensor_start
+            if series:
+                keep_from = min(keep_from, series[-1][0] - timedelta(days=HOURLY_SENSOR_DAYS))
+            dev.hourly = [(t, v) for t, v in series if t >= keep_from]
             try:
                 async_import_hourly(self.hass, dev, series, import_state)
             except Exception:  # noqa: BLE001 - statistics must never break the sensors
